@@ -10,3 +10,5 @@ I am using GitHub Copilot CLI in a Codespace to orchestrate a four-agent team fo
 | **Designer** | GPT-6 Luna | Defines the Project Pulse user experience, including information hierarchy, accessibility, responsive behavior, visual styling, and interaction flow. | `.github/agents/designer.agent.md` |
 
 The Orchestrator will have the Planner establish the phases first, then coordinate the Designer and Coder while keeping overlapping file scopes separate. The Designer will shape a polished, accessible dashboard with clear project cards and status treatment; the Coder will implement the static app and any assigned launch support; and the Orchestrator will integrate and verify the result.
+
+The learner controls staging, committing, and pushing the team's work.
