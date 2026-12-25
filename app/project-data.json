@@ -1,0 +1,44 @@
+{
+  "projects": [
+    {
+      "name": "Customer Portal Refresh",
+      "owner": "Maya Chen",
+      "status": "On Track",
+      "recentActivity": "Updated account settings flow and completed accessibility review",
+      "priority": "High",
+      "summary": "Modernize the customer self-service portal ahead of the spring release."
+    },
+    {
+      "name": "Analytics Pipeline Migration",
+      "owner": "Jordan Patel",
+      "status": "At Risk",
+      "recentActivity": "Data validation uncovered inconsistencies in two legacy sources",
+      "priority": "High",
+      "summary": "Move reporting workloads to the new managed data platform."
+    },
+    {
+      "name": "Mobile Checkout Improvements",
+      "owner": "Elena Garcia",
+      "status": "In Review",
+      "recentActivity": "Submitted the revised payment and confirmation screens for review",
+      "priority": "Medium",
+      "summary": "Reduce friction in the mobile purchase flow."
+    },
+    {
+      "name": "Internal Knowledge Hub",
+      "owner": "Sam Okafor",
+      "status": "Blocked",
+      "recentActivity": "Search integration is waiting on access to the identity service",
+      "priority": "Medium",
+      "summary": "Create a searchable home for team documentation and onboarding guides."
+    },
+    {
+      "name": "Quarterly Usage Report",
+      "owner": "Priya Nair",
+      "status": "Completed",
+      "recentActivity": "Published the final report and shared findings with department leads",
+      "priority": "Low",
+      "summary": "Deliver a consolidated view of product adoption and engagement."
+    }
+  ]
+}

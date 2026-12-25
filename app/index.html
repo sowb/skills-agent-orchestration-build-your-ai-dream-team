@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#F4F7FB">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="site-header">
+      <div class="dashboard header-inner">
+        <a class="brand" href="#main-content" aria-label="Project Pulse home">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span>Project Pulse</span>
+        </a>
+        <p class="header-note">A clear view of work in motion</p>
+      </div>
+    </header>
+
+    <main class="dashboard" id="main-content">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">PORTFOLIO OVERVIEW</p>
+        <h1 id="page-title">Project Pulse</h1>
+        <p class="intro-copy">See what’s moving forward, where teams need support, and what’s next.</p>
+      </section>
+
+      <section class="summary-section" aria-labelledby="summary-heading">
+        <div class="section-heading">
+          <h2 id="summary-heading">Portfolio snapshot</h2>
+          <p class="data-note" id="data-note" aria-live="polite"></p>
+        </div>
+        <div class="summary-bar" id="summary-bar" aria-label="Project summary" aria-live="polite">
+          <div class="summary-metric">
+            <span class="metric-label">Total projects</span>
+            <span class="metric-value" id="total-projects">—</span>
+          </div>
+          <div class="summary-metric">
+            <span class="metric-label">Needs attention</span>
+            <span class="metric-value" id="attention-projects">—</span>
+          </div>
+          <div class="summary-metric">
+            <span class="metric-label">Completed</span>
+            <span class="metric-value" id="completed-projects">—</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="projects-section" aria-labelledby="projects-heading">
+        <div class="section-heading projects-heading">
+          <div>
+            <p class="eyebrow">TEAM WORK</p>
+            <h2 id="projects-heading">Projects</h2>
+          </div>
+          <p class="project-count" id="project-count"></p>
+        </div>
+        <div class="project-grid" id="project-list" aria-live="polite" aria-busy="true">
+          <p class="state-message loading-state">Loading projects…</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="dashboard">
+        <p>Project Pulse <span aria-hidden="true">·</span> Keep the work moving.</p>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        const projectList = document.getElementById("project-list");
+        const dataNote = document.getElementById("data-note");
+        const projectCount = document.getElementById("project-count");
+        const metricTotal = document.getElementById("total-projects");
+        const metricAttention = document.getElementById("attention-projects");
+        const metricCompleted = document.getElementById("completed-projects");
+        const knownStatuses = new Set(["on track", "at risk", "blocked", "in review", "completed"]);
+
+        function makeTextElement(tagName, className, text) {
+          const element = document.createElement(tagName);
+          if (className) element.className = className;
+          element.textContent = text;
+          return element;
+        }
+
+        function showState(message, className, retry = false) {
+          projectList.replaceChildren();
+          const state = makeTextElement("p", `state-message ${className}`, message);
+          projectList.append(state);
+          if (retry) {
+            const button = makeTextElement("button", "retry-button", "Try again");
+            button.type = "button";
+            button.addEventListener("click", loadProjects);
+            projectList.append(button);
+          }
+          projectList.setAttribute("aria-busy", "false");
+        }
+
+        function isProject(record) {
+          return record !== null
+            && typeof record === "object"
+            && !Array.isArray(record)
+            && ["name", "owner", "status", "recentActivity", "priority"]
+              .every((field) => typeof record[field] === "string" && record[field].trim() !== "")
+            && (record.summary === undefined || typeof record.summary === "string");
+        }
+
+        function appendField(card, label, value, className = "") {
+          const wrapper = document.createElement("div");
+          wrapper.className = `card-field ${className}`.trim();
+          wrapper.append(makeTextElement("dt", "field-label", label));
+          wrapper.append(makeTextElement("dd", "field-value", value));
+          card.append(wrapper);
+        }
+
+        function makeProjectCard(project) {
+          const card = document.createElement("article");
+          card.className = "project-card";
+          const statusKey = project.status.trim().toLowerCase();
+          const statusClass = knownStatuses.has(statusKey)
+            ? statusKey.replaceAll(" ", "-")
+            : "unknown";
+
+          const top = document.createElement("div");
+          top.className = "card-top";
+          top.append(makeTextElement("span", `status-badge status-${statusClass}`, project.status.trim()));
+          const priorityKey = project.priority.trim().toLowerCase();
+          const priorityClass = ["high", "medium", "low"].includes(priorityKey) ? priorityKey : "other";
+          const priority = makeTextElement("span", `priority priority-${priorityClass}`, `Priority: ${project.priority.trim()}`);
+          top.append(priority);
+          card.append(top);
+
+          card.append(makeTextElement("h3", "project-name", project.name.trim()));
+          if (typeof project.summary === "string" && project.summary.trim() !== "") {
+            card.append(makeTextElement("p", "project-summary", project.summary.trim()));
+          }
+
+          const fields = document.createElement("dl");
+          fields.className = "card-details";
+          const owner = document.createElement("div");
+          owner.className = "card-field";
+          owner.append(makeTextElement("dt", "field-label", "Project owner"));
+          owner.append(makeTextElement("dd", "field-value", project.owner.trim()));
+          fields.append(owner);
+
+          const activity = document.createElement("div");
+          activity.className = "card-field activity-field";
+          activity.append(makeTextElement("dt", "field-label", "Recent activity"));
+          activity.append(makeTextElement("dd", "field-value", project.recentActivity.trim()));
+          fields.append(activity);
+          card.append(fields);
+          return card;
+        }
+
+        function updateSummary(projects) {
+          const attentionCount = projects.filter((project) => {
+            const status = project.status.trim().toLowerCase();
+            return status === "at risk" || status === "blocked";
+          }).length;
+          const completedCount = projects.filter((project) => project.status.trim().toLowerCase() === "completed").length;
+          metricTotal.textContent = String(projects.length);
+          metricAttention.textContent = String(attentionCount);
+          metricCompleted.textContent = String(completedCount);
+          projectCount.textContent = `${projects.length} ${projects.length === 1 ? "project" : "projects"}`;
+        }
+
+        async function loadProjects() {
+          projectList.setAttribute("aria-busy", "true");
+          dataNote.textContent = "";
+          projectCount.textContent = "";
+          showState("Loading projects…", "loading-state");
+          projectList.setAttribute("aria-busy", "true");
+          try {
+            const response = await fetch("project-data.json", { cache: "no-store" });
+            if (!response.ok) {
+              throw new Error(`Project data request failed with status ${response.status}`);
+            }
+            const data = await response.json();
+            if (!data || typeof data !== "object" || !Array.isArray(data.projects)) {
+              throw new Error("Project data must contain a projects array.");
+            }
+            const projects = data.projects.filter(isProject);
+            const invalidCount = data.projects.length - projects.length;
+            updateSummary(projects);
+            if (invalidCount > 0) {
+              dataNote.textContent = `${invalidCount} invalid ${invalidCount === 1 ? "record was" : "records were"} skipped.`;
+            }
+            if (projects.length === 0) {
+              showState(data.projects.length === 0 ? "No projects yet" : "No valid project records to display.", "empty-state");
+              return;
+            }
+            projectList.replaceChildren(...projects.map(makeProjectCard));
+            projectList.setAttribute("aria-busy", "false");
+          } catch (error) {
+            console.error("Unable to load project data:", error);
+            metricTotal.textContent = "—";
+            metricAttention.textContent = "—";
+            metricCompleted.textContent = "—";
+            projectCount.textContent = "";
+            showState("We couldn’t load the projects. Check your connection and try again.", "error-state", true);
+          }
+        }
+
+        loadProjects();
+      })();
+    </script>
+  </body>
+</html>
